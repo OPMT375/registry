@@ -17,7 +17,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: latest
       - run: node scripts/validate.mjs
       - run: node scripts/build.mjs
       - uses: actions/configure-pages@v5
