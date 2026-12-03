@@ -6,6 +6,8 @@
     "minnesota-corn-soybean-storage": { "link": "Deliver", "chain": "A" },
     "bait-food-supply-co": { "link": "Source+Make", "chain": "A" },
     "the-second-team": { "link": "Deliver", "chain": "A" },
-    "gucci-gang": { "link": "Source", "chain": "A" }
+    "gucci-gang": { "link": "Source", "chain": "A" },
+    "Built-In-UST": {"Link": "Source", "Chain": "A"}
+
   }
 }
