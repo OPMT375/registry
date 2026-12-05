@@ -41,7 +41,7 @@ DELIVER,Pat L.,Order fulfillment cycle time,days,6,2.5,3,Land O'Lakes,https://ex
 
 - There is **one** folder for individual work: `students/` (lowercase).
 - Name your folder with lowercase letters and dashes, no spaces: `students/pat-lee/`.
-- Your folder holds your data page, your capability page (`index.html`), and `ai-log.md`.
+- Your folder holds your data page, your capability page and `ai-log.md`. Only one page can be the folder's `index.html`. If your data page is already `students/your-name/index.html`, put the capability page at `students/your-name/capability/index.html`. The directory finds it in either place.
 - **To rename a file or move it into a folder:** open it, click the pencil, and edit the name box at the top. Typing `students/pat-lee/` in front of the name moves the file there. Then commit.
 - Delete stray empty files (for example a file named after a person instead of a folder).
 
@@ -51,6 +51,6 @@ Once GitHub Pages is on, your team's sites are at:
 
 - Home: `https://<owner>.github.io/<repo>/`
 - Dashboard: `https://<owner>.github.io/<repo>/dashboard/`
-- Your capability page: `https://<owner>.github.io/<repo>/students/your-name/`
+- Your capability page: `https://<owner>.github.io/<repo>/students/your-name/capability/`, or `.../students/your-name/` if it is your folder's `index.html`
 
 The [Supply Lab Directory](https://opmt375.github.io/registry/) checks every team's dashboard and student folders automatically, so you can see what is live.
