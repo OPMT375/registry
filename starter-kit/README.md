@@ -8,7 +8,7 @@ Files for **Make the Case to Switch Suppliers**. Copy them into **your team's st
 | [`dashboard/index.html`](dashboard/index.html) | `dashboard/index.html` | One teammate | Before Checkpoint B, Wed Dec 2 |
 | [`students/_template/index.html`](students/_template/index.html) | `students/your-name/index.html` | **Each of you** | Before Checkpoint C, Wed Dec 9 |
 | [`students/_template/ai-log.md`](students/_template/ai-log.md) | `students/your-name/ai-log.md` | **Each of you** | Now, and keep it current |
-| [`pitch/README.md`](pitch/README.md) | `pitch/README.md` | One teammate | Before rehearsal, Tue Dec 15 |
+| [`pitch/README.md`](pitch/README.md) | `pitch/README.md` | One teammate | Before the pitch, Tue Dec 15 |
 
 If your team already has a working dashboard that reads `metrics.csv` with these columns, keep it. You do not need this one.
 

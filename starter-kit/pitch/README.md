@@ -1,6 +1,6 @@
 # Pitch: Make the Case to Switch Suppliers
 
-**Monday, Dec 21 (final exam slot) · 12 minutes + 5 minutes of Q&A · Rehearsal Tuesday, Dec 15**
+**Tuesday, Dec 15 (in class) · 12 minutes, then two questions for each presenter · Practice Thursday, Dec 10**
 
 Bob plays a Minnesota buyer at the link downstream of yours. That buyer is happy enough with the current supplier (the incumbent). Your job is to get them to switch.
 
@@ -15,7 +15,7 @@ Put your deck in this folder (`pitch/deck.pdf`, or a link to Google Slides or Po
 | 3. Switching risk | Team | ~1 min | What makes switching hard for the buyer, and how your firm makes it easy. |
 | 4. The ask | Team | ~1 min | Exactly what you want the buyer to commit to: a trial order, a contract, a pilot. |
 
-Everyone answers at least one question in Q&A.
+After the pitch, Bob asks each presenter two questions about their own pillar, in the order you presented: one explain question and one transfer question. Answer your own questions; teammates may not answer for you.
 
 ## Slide checklist
 
@@ -39,7 +39,7 @@ Everyone answers at least one question in Q&A.
 | 6 | Switching risk | | |
 | 7 | The ask | | |
 
-## Notes from rehearsal (Dec 15)
+## Notes from practice (Dec 10)
 
 - What worked:
 - What to fix:
