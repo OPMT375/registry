@@ -1,0 +1,512 @@
+From 201b0a3d86e5a1396ce8e01c8112eb7f09d18dc8 Mon Sep 17 00:00:00 2001
+From: Bob Grogan <grog3233@stthomas.edu>
+Date: Tue, 24 Nov 2026 04:22:19 +0000
+Subject: [PATCH] Add final-project starter kit and directory status checks
+
+- starter-kit/: dashboard (metrics.csv header + reader page), capability page
+  and AI log templates for students/<name>/, pitch outline, copy instructions
+- Directory now shows each team's live dashboard rows, student folders
+  and pitch folder, with a link to the starter kit
+- README: final project section; remove stray text
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01PrDcqgV7918YmPTjTXAZ1n
+---
+ README.md                                 |   7 +-
+ site/index.html                           |  72 +++++++++++++-
+ starter-kit/README.md                     |  56 +++++++++++
+ starter-kit/dashboard/index.html          | 115 ++++++++++++++++++++++
+ starter-kit/dashboard/metrics.csv         |   1 +
+ starter-kit/pitch/README.md               |  46 +++++++++
+ starter-kit/students/_template/ai-log.md  |  27 +++++
+ starter-kit/students/_template/index.html |  87 ++++++++++++++++
+ 8 files changed, 408 insertions(+), 3 deletions(-)
+ create mode 100644 starter-kit/README.md
+ create mode 100644 starter-kit/dashboard/index.html
+ create mode 100644 starter-kit/dashboard/metrics.csv
+ create mode 100644 starter-kit/pitch/README.md
+ create mode 100644 starter-kit/students/_template/ai-log.md
+ create mode 100644 starter-kit/students/_template/index.html
+
+diff --git a/README.md b/README.md
+index a941dfc..b785a00 100644
+--- a/README.md
++++ b/README.md
+@@ -27,4 +27,9 @@ This is the class directory of firms. The published directory page lists every r
+    - **Green ✓:** the instructor reviews and merges, and your team appears in the directory within a minute or two.
+ 
+ The check enforces three things: your link and chain are the ones you were assigned, the person opening the PR is a listed member, and no two teams share a name.
+-to pass.
++
++## Final project
++
++The **[starter kit](starter-kit/)** has the files every team repo needs for *Make the Case to Switch Suppliers*: the dashboard (`dashboard/metrics.csv` and a page that reads it), the capability page and AI log templates for `students/your-name/`, and the pitch outline for `pitch/`.
++
++The published directory checks each team's live dashboard, student folders and pitch folder, so you can see at a glance what is still missing.
+diff --git a/site/index.html b/site/index.html
+index f6a96fa..13f277a 100644
+--- a/site/index.html
++++ b/site/index.html
+@@ -21,11 +21,17 @@
+   .links { margin-top: 10px; font-size: 14px; display: flex; gap: 12px; flex-wrap: wrap; }
+   a { color: var(--accent); }
+   .muted { color: var(--muted); font-size: 13px; }
++  .final { margin-top:12px; border-top:1px solid var(--line); padding-top:10px; font-size:13px; }
++  .final h4 { margin:0 0 6px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
++  .final ul { margin:4px 0 0; padding-left:18px; }
++  .ok { color:#2f7d4f; } .warn { color:#a15c00; }
++  @media (prefers-color-scheme: dark) { .ok { color:#5fbf86; } .warn { color:#e0a35a; } }
++  .kit { background: var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-top:18px; font-size:14px; }
+ </style>
+ </head>
+ <body>
+ <header><div class="wrap"><h1>Supply Lab Directory</h1><p class="sub">OPMT 375 · every registered firm, by chain</p></div></header>
+-<main class="wrap" id="main"><p class="muted">Loading…</p></main>
++<main class="wrap"><div class="kit"><strong>Final project:</strong> each card checks the team's live dashboard, student folders and pitch folder. Missing pieces? Use the <a href="https://github.com/OPMT375/registry/tree/main/starter-kit">final project starter kit</a>.</div><div id="main"><p class="muted">Loading…</p></div></main>
+ <footer class="wrap muted" style="padding:24px 16px">To join, open a pull request that adds your team file. See the registry README.</footer>
+ <script>
+ (async function () {
+@@ -43,9 +49,71 @@
+         <div class="muted">${(t.members || []).map(m => '@' + esc(m)).join(' ')}</div>
+         <div class="links"><a href="${esc(t.storefront)}">Storefront</a>
+         <a href="https://github.com/${esc(t.repo)}/issues/new/choose">Contact</a>
+-        <a href="https://github.com/${esc(t.repo)}">Repo</a></div></article>`).join('')}</div>`;
++        <a href="https://github.com/${esc(t.repo)}">Repo</a>
++        <a href="${esc(site(t))}dashboard/">Dashboard</a></div>
++        <div class="final" data-team="${esc(t.id)}"><span class="muted">Checking final project…</span></div></article>`).join('')}</div>`;
+     }).join('') + `<p class="muted">Updated ${new Date(updated).toLocaleString()}</p>`;
++    teams.forEach(t => checkFinal(t).catch(() => {}));
+   } catch (e) { main.innerHTML = '<p class="muted">Directory unavailable.</p>'; }
++
++  function site(t) { return String(t.storefront || '').replace(/\/?$/, '/'); }
++
++  // Minimal CSV parser (handles quoted commas).
++  function parseCSV(text) {
++    const rows = []; let row = [], f = '', q = false;
++    for (let i = 0; i < text.length; i++) {
++      const c = text[i], n = text[i + 1];
++      if (q && c === '"' && n === '"') { f += '"'; i++; }
++      else if (c === '"') q = !q;
++      else if (c === ',' && !q) { row.push(f.trim()); f = ''; }
++      else if ((c === '\n' || c === '\r') && !q) { if (c === '\r' && n === '\n') i++; row.push(f.trim()); if (row.some(x => x)) rows.push(row); row = []; f = ''; }
++      else f += c;
++    }
++    row.push(f.trim()); if (row.some(x => x)) rows.push(row);
++    return rows;
++  }
++
++  async function gh(path) {
++    const r = await fetch('https://api.github.com/repos/' + path, { headers: { Accept: 'application/vnd.github+json' } });
++    if (r.status === 404) return null;
++    if (!r.ok) throw new Error('GitHub ' + r.status);
++    return r.json();
++  }
++
++  async function checkFinal(t) {
++    const box = document.querySelector(`.final[data-team="${CSS.escape(t.id)}"]`);
++    if (!box) return;
++    const base = site(t), out = [];
++
++    // 1. Dashboard rows, read from the live site.
++    let rows = [];
++    try {
++      const r = await fetch(base + 'dashboard/metrics.csv?v=' + Date.now());
++      if (r.ok) {
++        const [head, ...body] = parseCSV(await r.text());
++        const cols = (head || []).map(h => h.toLowerCase());
++        rows = body.map(b => Object.fromEntries(cols.map((c, i) => [c, b[i] || ''])));
++        out.push(rows.length
++          ? `<div class="ok">✓ Dashboard: ${rows.length} metric row${rows.length === 1 ? '' : 's'}</div><ul>${rows.map(m =>
++              `<li>${esc(m.pillar)} · ${esc(m.owner)}: ${esc(m.metric) || '<span class="warn">no metric</span>'}${m.source_url ? '' : ' <span class="warn">(no source)</span>'}</li>`).join('')}</ul>`
++          : `<div class="warn">• Dashboard file is live but has no rows yet</div>`);
++      } else out.push(`<div class="warn">• No dashboard/metrics.csv on the live site</div>`);
++    } catch { out.push(`<div class="warn">• No dashboard/metrics.csv on the live site</div>`); }
++
++    // 2. Student folders and pitch folder, read from the repo.
++    try {
++      const [students, pitch] = await Promise.all([gh(t.repo + '/contents/students'), gh(t.repo + '/contents/pitch')]);
++      const dirs = Array.isArray(students) ? students.filter(x => x.type === 'dir' && !x.name.startsWith('_')) : [];
++      out.push(dirs.length
++        ? `<div class="ok">✓ Capability pages: ${dirs.map(d => `<a href="${esc(base + 'students/' + encodeURIComponent(d.name) + '/')}">${esc(d.name)}</a>`).join(', ')}</div>`
++        : `<div class="warn">• No students/ folders (lowercase students/, one folder each)</div>`);
++      const members = (t.members || []).length;
++      if (dirs.length && members && dirs.length < members) out.push(`<div class="warn">• ${dirs.length} of ${members} members have a folder</div>`);
++      out.push(pitch ? `<div class="ok">✓ pitch/ folder</div>` : `<div class="muted">• No pitch/ folder yet</div>`);
++    } catch { out.push(`<div class="muted">• Repo folders could not be checked right now (GitHub limit). Try again later.</div>`); }
++
++    box.innerHTML = `<h4>Final project</h4>${out.join('')}`;
++  }
+ })();
+ </script>
+ </body>
+diff --git a/starter-kit/README.md b/starter-kit/README.md
+new file mode 100644
+index 0000000..00c4896
+--- /dev/null
++++ b/starter-kit/README.md
+@@ -0,0 +1,56 @@
++# Final project starter kit
++
++Files for **Make the Case to Switch Suppliers**. Copy them into **your team's storefront repo**, not into this registry.
++
++| File in this kit | Where it goes in your team repo | Who adds it | When |
++|---|---|---|---|
++| [`dashboard/metrics.csv`](dashboard/metrics.csv) | `dashboard/metrics.csv` | One teammate (the header row only) | Before Checkpoint A, Mon Nov 30 |
++| [`dashboard/index.html`](dashboard/index.html) | `dashboard/index.html` | One teammate | Before Checkpoint B, Wed Dec 2 |
++| [`students/_template/index.html`](students/_template/index.html) | `students/your-name/index.html` | **Each of you** | Before Checkpoint C, Wed Dec 9 |
++| [`students/_template/ai-log.md`](students/_template/ai-log.md) | `students/your-name/ai-log.md` | **Each of you** | Now, and keep it current |
++| [`pitch/README.md`](pitch/README.md) | `pitch/README.md` | One teammate | Before rehearsal, Tue Dec 15 |
++
++If your team already has a working dashboard that reads `metrics.csv` with these columns, keep it. You do not need this one.
++
++## How to copy a file (in the browser, no installs)
++
++1. Open the file in this kit on GitHub and click **Raw**. Select everything and copy it.
++2. In **your team repo**, click **Add file → Create new file**.
++3. In the name box, type the full path, for example `dashboard/metrics.csv`. Typing the `/` creates the folder.
++4. Paste, then **Commit changes**. If you are adding your own folder, choose **Create a new branch** and open a pull request so a teammate reviews it.
++
++## metrics.csv: one row each
++
++The header is:
++
++```
++pillar,owner,metric,unit,incumbent_value,our_value,target,real_company,source_url,as_of
++```
++
++Add **only your own row**, through your own pull request, so your commits show your work. Example:
++
++```
++DELIVER,Pat L.,Order fulfillment cycle time,days,6,2.5,3,Land O'Lakes,https://example.org/source,2025-06-01
++```
++
++- Put numbers in `incumbent_value`, `our_value` and `target` with no units (the unit goes in `unit`).
++- If a value contains a comma, wrap it in double quotes.
++- A vendor's own number counts only if you say so: add "(vendor claim)" after the company name.
++
++## Folder rules (we grade by folder)
++
++- There is **one** folder for individual work: `students/` (lowercase).
++- Name your folder with lowercase letters and dashes, no spaces: `students/pat-lee/`.
++- Your folder holds your data page, your capability page (`index.html`), and `ai-log.md`.
++- **To rename a file or move it into a folder:** open it, click the pencil, and edit the name box at the top. Typing `students/pat-lee/` in front of the name moves the file there. Then commit.
++- Delete stray empty files (for example a file named after a person instead of a folder).
++
++## Your page addresses
++
++Once GitHub Pages is on, your team's sites are at:
++
++- Home: `https://<owner>.github.io/<repo>/`
++- Dashboard: `https://<owner>.github.io/<repo>/dashboard/`
++- Your capability page: `https://<owner>.github.io/<repo>/students/your-name/`
++
++The [Supply Lab Directory](https://opmt375.github.io/registry/) checks every team's dashboard and student folders automatically, so you can see what is live.
+diff --git a/starter-kit/dashboard/index.html b/starter-kit/dashboard/index.html
+new file mode 100644
+index 0000000..5fca2e0
+--- /dev/null
++++ b/starter-kit/dashboard/index.html
+@@ -0,0 +1,115 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<title>SCOR Dashboard</title>
++<!--
++  OPMT 375 starter dashboard.
++  Team: this page reads metrics.csv (in this same folder) and shows one card per teammate.
++  You should not need to edit the code. Edit metrics.csv, one row per teammate, each through your own pull request.
++  Change the firm name in the <h1> below, then add your own ME: comment where the page reads the file (search for "ME:").
++-->
++<style>
++  :root { --bg:#f7f6f2; --panel:#fff; --ink:#1c2430; --muted:#5f6977; --line:#dedbd3; --accent:#1f3a5f; --us:#2f7d4f; --them:#9aa4b2; --warn:#a15c00; }
++  @media (prefers-color-scheme: dark) { :root { --bg:#12161d; --panel:#1b212b; --ink:#e8ebf0; --muted:#9aa4b2; --line:#2d3542; --accent:#8fb3e0; --us:#5fbf86; --them:#5f6977; --warn:#e0a35a; } }
++  * { box-sizing: border-box; }
++  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif; }
++  .wrap { max-width:1000px; margin:0 auto; padding:0 16px; }
++  header { background:var(--panel); border-bottom:1px solid var(--line); padding:24px 0 18px; }
++  h1 { margin:0; color:var(--accent); font-size:clamp(24px,5vw,34px); }
++  .sub { color:var(--muted); margin:4px 0 0; }
++  nav a { color:var(--accent); margin-right:14px; font-size:14px; }
++  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); margin:22px 0; }
++  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; }
++  .pillar { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
++  .card h2 { margin:2px 0 2px; font-size:18px; }
++  .owner { color:var(--muted); font-size:14px; margin-bottom:10px; }
++  .row { display:grid; grid-template-columns:96px 1fr auto; gap:8px; align-items:center; font-size:14px; margin:6px 0; }
++  .bar { height:12px; border-radius:6px; background:var(--line); overflow:hidden; }
++  .bar span { display:block; height:100%; }
++  .us span { background:var(--us); } .them span { background:var(--them); }
++  .target { font-size:14px; margin-top:8px; }
++  .src { font-size:13px; margin-top:10px; color:var(--muted); word-break:break-word; }
++  .src a { color:var(--accent); }
++  .flag { color:var(--warn); font-size:13px; margin-top:6px; }
++  .msg { color:var(--muted); }
++</style>
++</head>
++<body>
++<header><div class="wrap">
++  <h1>Your Firm Name: SCOR Dashboard</h1>
++  <p class="sub">Our performance against the incumbent supplier, one metric per SCOR pillar.</p>
++  <nav><a href="../">Home</a><a href="./metrics.csv">Raw data (metrics.csv)</a></nav>
++</div></header>
++<main class="wrap">
++  <div id="metrics" class="grid"><p class="msg">Loading metrics…</p></div>
++  <p class="msg" id="note"></p>
++</main>
++<script>
++const COLUMNS = ['pillar','owner','metric','unit','incumbent_value','our_value','target','real_company','source_url','as_of'];
++
++// Splits CSV text into rows of fields. Handles quoted fields that contain commas.
++function parseCSV(text) {
++  const rows = []; let row = [], field = '', q = false;
++  for (let i = 0; i < text.length; i++) {
++    const c = text[i], n = text[i + 1];
++    if (q && c === '"' && n === '"') { field += '"'; i++; }
++    else if (c === '"') q = !q;
++    else if (c === ',' && !q) { row.push(field.trim()); field = ''; }
++    else if ((c === '\n' || c === '\r') && !q) {
++      if (c === '\r' && n === '\n') i++;
++      row.push(field.trim()); if (row.some(x => x)) rows.push(row); row = []; field = '';
++    } else field += c;
++  }
++  row.push(field.trim()); if (row.some(x => x)) rows.push(row);
++  return rows;
++}
++
++const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
++const num = s => { const v = parseFloat(String(s).replace(/[^0-9.\-]/g, '')); return Number.isFinite(v) ? v : null; };
++
++function card(m) {
++  const them = num(m.incumbent_value), us = num(m.our_value);
++  const max = Math.max(them ?? 0, us ?? 0) || 1;
++  const pct = v => v == null ? 0 : Math.round((v / max) * 100);
++  let change = '';
++  if (them && us != null) {
++    const d = ((us - them) / Math.abs(them)) * 100;
++    change = `${d > 0 ? '+' : ''}${d.toFixed(0)}% vs incumbent`;
++  }
++  const flags = [];
++  if (!m.source_url) flags.push('No source yet');
++  if (them == null || us == null) flags.push('Missing a value');
++  return `<article class="card">
++    <div class="pillar">${esc(m.pillar)}</div>
++    <h2>${esc(m.metric) || 'Metric not chosen yet'}</h2>
++    <div class="owner">${esc(m.owner)}${m.unit ? ' · ' + esc(m.unit) : ''}</div>
++    <div class="row"><span>Incumbent</span><div class="bar them"><span style="width:${pct(them)}%"></span></div><strong>${esc(m.incumbent_value) || '–'}</strong></div>
++    <div class="row"><span>Our firm</span><div class="bar us"><span style="width:${pct(us)}%"></span></div><strong>${esc(m.our_value) || '–'}</strong></div>
++    <div class="target">Target: <strong>${esc(m.target) || '–'}</strong>${change ? ' · ' + change : ''}</div>
++    <div class="src">Real example: ${esc(m.real_company) || '–'}${m.source_url ? ` · <a href="${esc(m.source_url)}" target="_blank" rel="noopener">source</a>` : ''}${m.as_of ? ' · as of ' + esc(m.as_of) : ''}</div>
++    ${flags.length ? `<div class="flag">${flags.join(' · ')}</div>` : ''}
++  </article>`;
++}
++
++(async function () {
++  const box = document.getElementById('metrics');
++  try {
++    // ME: (replace this line with your own words: what does the next line do, and why does the page need it?)
++    const res = await fetch('./metrics.csv?v=' + Date.now());
++    if (!res.ok) throw new Error('Could not load metrics.csv (' + res.status + ')');
++    const [header, ...rows] = parseCSV(await res.text());
++    const cols = header.map(h => h.toLowerCase());
++    const missing = COLUMNS.filter(c => !cols.includes(c));
++    if (missing.length) throw new Error('metrics.csv is missing column(s): ' + missing.join(', '));
++    const metrics = rows.map(r => Object.fromEntries(cols.map((c, i) => [c, r[i] ?? ''])));
++    box.innerHTML = metrics.length ? metrics.map(card).join('') : '<p class="msg">No rows yet. Each teammate adds one row to metrics.csv.</p>';
++    document.getElementById('note').textContent = 'Lower is better for time and cost metrics; higher is better for rates and percentages. Read each metric with its unit.';
++  } catch (e) {
++    box.innerHTML = '<p class="msg">' + esc(e.message) + '</p>';
++  }
++})();
++</script>
++</body>
++</html>
+diff --git a/starter-kit/dashboard/metrics.csv b/starter-kit/dashboard/metrics.csv
+new file mode 100644
+index 0000000..1513b33
+--- /dev/null
++++ b/starter-kit/dashboard/metrics.csv
+@@ -0,0 +1 @@
++pillar,owner,metric,unit,incumbent_value,our_value,target,real_company,source_url,as_of
+diff --git a/starter-kit/pitch/README.md b/starter-kit/pitch/README.md
+new file mode 100644
+index 0000000..2fa3726
+--- /dev/null
++++ b/starter-kit/pitch/README.md
+@@ -0,0 +1,46 @@
++# Pitch: Make the Case to Switch Suppliers
++
++**Monday, Dec 21 (final exam slot) · 12 minutes + 5 minutes of Q&A · Rehearsal Tuesday, Dec 15**
++
++Bob plays a Minnesota buyer at the link downstream of yours. That buyer is happy enough with the current supplier (the incumbent). Your job is to get them to switch.
++
++Put your deck in this folder (`pitch/deck.pdf`, or a link to Google Slides or PowerPoint in this file). Keep your speaker notes here too.
++
++## The 12 minutes
++
++| Part | Who | Time | What to cover |
++|---|---|---|---|
++| 1. The buyer's pain | Team | ~2 min | What the incumbent's performance costs the buyer, in their terms (money, time, risk). |
++| 2. Proof, pillar by pillar | Each teammate | 2 min each | Your claim, your metric against the incumbent's (from the dashboard), and the real company that did it. |
++| 3. Switching risk | Team | ~1 min | What makes switching hard for the buyer, and how your firm makes it easy. |
++| 4. The ask | Team | ~1 min | Exactly what you want the buyer to commit to: a trial order, a contract, a pilot. |
++
++Everyone answers at least one question in Q&A.
++
++## Slide checklist
++
++- [ ] Title: firm name, link in the chain, the buyer you are pitching
++- [ ] The buyer's pain, with one number
++- [ ] One slide per pillar: claim · metric vs incumbent · real example · source
++- [ ] The dashboard (screenshot or live link)
++- [ ] Switching risk and how you remove it
++- [ ] The ask
++- [ ] Sources slide
++
++## Running order (fill in)
++
++| Order | Segment | Presenter | Slide numbers |
++|---|---|---|---|
++| 1 | Buyer's pain | | |
++| 2 | Plan | | |
++| 3 | Source | | |
++| 4 | Make | | |
++| 5 | Deliver / Return | | |
++| 6 | Switching risk | | |
++| 7 | The ask | | |
++
++## Notes from rehearsal (Dec 15)
++
++- What worked:
++- What to fix:
++- Questions we could not answer well:
+diff --git a/starter-kit/students/_template/ai-log.md b/starter-kit/students/_template/ai-log.md
+new file mode 100644
+index 0000000..1dcb3c1
+--- /dev/null
++++ b/starter-kit/students/_template/ai-log.md
+@@ -0,0 +1,27 @@
++# AI Log: Your Name
++
++Log every prompt you use for the final project: drafting code, finding sources, writing your page, practicing the pitch. A number the AI gives you is not a source until you find where it came from.
++
++## Entries
++
++### 1. Date · Task (for example: "draft my capability page")
++
++- **Tool:** (Claude, ChatGPT, Copilot, Gemini…)
++- **Prompt:** (paste it, or summarize a long one)
++- **What it produced:** (one or two sentences)
++- **What I kept, changed or rejected, and why:**
++- **How I checked it:** (opened the source, compared with the data, tested the page…)
++
++### 2. Date · Task
++
++- **Tool:**
++- **Prompt:**
++- **What it produced:**
++- **What I kept, changed or rejected, and why:**
++- **How I checked it:**
++
++## AI errors I caught
++
++At least one is required. Say what the AI got wrong (a made-up number, a dead link, a vendor claim stated as fact, broken code) and how you found out.
++
++1.
+diff --git a/starter-kit/students/_template/index.html b/starter-kit/students/_template/index.html
+new file mode 100644
+index 0000000..a7465fd
+--- /dev/null
++++ b/starter-kit/students/_template/index.html
+@@ -0,0 +1,87 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<title>Capability: Your Pillar | Your Firm</title>
++<!--
++  OPMT 375 capability page (Checkpoint C).
++  Copy this file to students/your-name/index.html and replace every bracketed [placeholder].
++  Write for a BUYER, not for Bob. Keep all six sections. Delete these comments when you are done.
++-->
++<style>
++  :root { --bg:#f7f6f2; --panel:#fff; --ink:#1c2430; --muted:#5f6977; --line:#dedbd3; --accent:#1f3a5f; --us:#2f7d4f; }
++  @media (prefers-color-scheme: dark) { :root { --bg:#12161d; --panel:#1b212b; --ink:#e8ebf0; --muted:#9aa4b2; --line:#2d3542; --accent:#8fb3e0; --us:#5fbf86; } }
++  * { box-sizing:border-box; }
++  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 system-ui,-apple-system,"Segoe UI",Arial,sans-serif; }
++  .wrap { max-width:820px; margin:0 auto; padding:0 18px; }
++  header { background:var(--panel); border-bottom:1px solid var(--line); padding:26px 0 20px; }
++  .pillar { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
++  h1 { margin:4px 0 6px; color:var(--accent); font-size:clamp(24px,5vw,34px); line-height:1.25; }
++  nav a { color:var(--accent); margin-right:14px; font-size:14px; }
++  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:18px 0; }
++  h2 { margin:0 0 8px; font-size:19px; }
++  .proof { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; }
++  .stat { border:1px solid var(--line); border-radius:8px; padding:12px; }
++  .stat .label { color:var(--muted); font-size:13px; }
++  .stat .value { font-size:26px; font-weight:700; }
++  .stat.us .value { color:var(--us); }
++  a { color:var(--accent); }
++  .muted { color:var(--muted); font-size:14px; }
++</style>
++</head>
++<body>
++<header><div class="wrap">
++  <div class="pillar">[Pillar: Plan / Source / Make / Deliver / Return] · [Your firm name]</div>
++  <!-- 1. THE CLAIM: one sentence a buyer cares about, e.g. "Every lot traced to the field in under 2 minutes." -->
++  <h1>[Your one-sentence claim]</h1>
++  <nav><a href="../../">Home</a><a href="../../dashboard/">Dashboard</a><a href="#sources">Sources</a></nav>
++</div></header>
++
++<main class="wrap">
++  <section>
++    <!-- 2. THE PROOF: must match your row in dashboard/metrics.csv exactly. -->
++    <h2>The proof: [metric name]</h2>
++    <div class="proof">
++      <div class="stat"><div class="label">Typical supplier (incumbent)</div><div class="value">[value + unit]</div></div>
++      <div class="stat us"><div class="label">Our firm</div><div class="value">[value + unit]</div></div>
++      <div class="stat"><div class="label">What we promise you</div><div class="value">[target]</div></div>
++    </div>
++    <p class="muted">Baseline from [source of the incumbent number]. Our value is based on [real company]'s result (see below).</p>
++  </section>
++
++  <section>
++    <!-- 3. HOW IT WORKS: plain language. Which flow (goods, money, information)? What data does it capture? Who or what acts on it? -->
++    <h2>How it works</h2>
++    <p>[Name the digital system. Explain in 2-4 sentences, without jargon: which flow it improves, what data it captures, and who acts on that data and how.]</p>
++  </section>
++
++  <section>
++    <!-- 4. REAL-WORLD EXAMPLE: the company that actually did it, what changed, and the source. Label vendor claims as vendor claims. -->
++    <h2>Who has done this</h2>
++    <p>[Company] deployed [system] in [year]. [What changed, with the number.] (<a href="[source URL]">source</a>)</p>
++  </section>
++
++  <section>
++    <!-- 5. THE NEW CONSTRAINT: what this system makes harder or riskier, and how you manage it. Buyers trust suppliers who name their risks. -->
++    <h2>What this changes, and how we manage it</h2>
++    <p>[The new constraint or risk (data quality, skills, vendor dependence, cost, an agent's mistakes) and what your firm does about it.]</p>
++  </section>
++
++  <section>
++    <!-- 6. YOUR SIGNAL: link to the data page you built in "Building a Data Page". -->
++    <h2>The signal we watch</h2>
++    <p>[One sentence on what your data page shows and why it is an early warning for this pillar.] <a href="[link to your data page]">See the live data</a>.</p>
++  </section>
++
++  <section id="sources">
++    <h2>Sources</h2>
++    <ul>
++      <li>[Source 1: title, publisher, date, URL]</li>
++      <li>[Source 2]</li>
++    </ul>
++    <p class="muted">Prepared by [your name]. AI assistance is logged in <a href="./ai-log.md">ai-log.md</a>.</p>
++  </section>
++</main>
++</body>
++</html>
+-- 
+2.43.0
+
